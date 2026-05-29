@@ -50,11 +50,13 @@ pnpm build
 ## Linting & Formatting
 
 Run ESLint across all projects:
+
 ```bash
 pnpm lint
 ```
 
 Format code via Prettier:
+
 ```bash
 pnpm format
 ```

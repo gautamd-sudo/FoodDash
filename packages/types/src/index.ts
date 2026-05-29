@@ -1,4 +1,10 @@
-export type UserRole = 'CUSTOMER' | 'DRIVER' | 'RESTAURANT_OWNER' | 'RESTAURANT_MANAGER' | 'RESTAURANT_KITCHEN' | 'ADMIN';
+export type UserRole =
+  | 'CUSTOMER'
+  | 'DRIVER'
+  | 'RESTAURANT_OWNER'
+  | 'RESTAURANT_MANAGER'
+  | 'RESTAURANT_KITCHEN'
+  | 'ADMIN';
 
 export type OrderStatus =
   | 'PENDING'

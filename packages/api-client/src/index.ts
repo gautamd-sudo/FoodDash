@@ -59,8 +59,12 @@ export class ApiClient {
     return this.request<Restaurant[]>(`/api/customer/search?query=${encodeURIComponent(query)}`);
   }
 
-  async getRestaurantDetails(id: string): Promise<{ restaurant: Restaurant; menuItems: MenuItem[] }> {
-    return this.request<{ restaurant: Restaurant; menuItems: MenuItem[] }>(`/api/customer/restaurants/${id}`);
+  async getRestaurantDetails(
+    id: string,
+  ): Promise<{ restaurant: Restaurant; menuItems: MenuItem[] }> {
+    return this.request<{ restaurant: Restaurant; menuItems: MenuItem[] }>(
+      `/api/customer/restaurants/${id}`,
+    );
   }
 
   async createOrder(payload: unknown): Promise<Order> {
