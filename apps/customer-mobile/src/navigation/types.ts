@@ -18,4 +18,17 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   RestaurantDetail: { restaurantId: string };
   OrderTracking: { orderId: string };
+  OrderDetails: { orderId: string };
+  SavedAddresses: undefined;
+  AddEditAddress: { addressId?: string };
+  Checkout: undefined;
+  PaymentStatus: { orderId: string; status: 'success' | 'failed' | 'pending' };
+  NotificationCenter: undefined;
+  Referral: undefined;
+  RateOrder: { orderId: string };
+  NotificationPreferences: undefined;
+  Wallet: undefined;
+  SupportTickets: undefined;
+  TicketChat: { ticketId: string };
+  CreateTicket: undefined;
 };

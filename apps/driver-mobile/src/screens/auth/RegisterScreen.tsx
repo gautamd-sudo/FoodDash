@@ -11,6 +11,9 @@ import {
 } from 'react-native';
 import { H1, Body, Button, Colors } from '@fooddash/ui';
 
+import { useAppDispatch } from '../../store';
+import { register } from '../../store/slices/authSlice';
+
 export default function RegisterScreen({ navigation }: any) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,42 +23,27 @@ export default function RegisterScreen({ navigation }: any) {
   const [licensePlate, setLicensePlate] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const dispatch = useAppDispatch();
 
-  const handleRegister = () => {
-    if (!name || !email || !phone || !vehicleMake || !vehicleModel || !licensePlate || !password) {
+  const handleRegister = async () => {
+    if (!name || !email || !phone || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await dispatch(register({
+        name,
+        email,
+        phone,
+        password,
+        role: 'DRIVER'
+      })).unwrap();
+    } catch (e) {
+      Alert.alert('Registration Failed', String(e));
+    } finally {
       setLoading(false);
-      navigation.navigate('OTP', {
-        phone: phone,
-        user: {
-          id: 'drv-user-201',
-          name: name,
-          email: email,
-          phone: phone,
-          role: 'DRIVER',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        driverProfile: {
-          id: 'drv-profile-201',
-          userId: 'drv-user-201',
-          vehicleInfo: {
-            make: vehicleMake,
-            model: vehicleModel,
-            year: 2020,
-            licensePlate: licensePlate,
-          },
-          isOnline: false,
-          rating: 5.0,
-          acceptanceRate: 100,
-          weeklyEarnings: 0,
-        },
-      });
-    }, 1000);
+    }
   };
 
   return (
@@ -96,37 +84,6 @@ export default function RegisterScreen({ navigation }: any) {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-            />
-
-            <H1
-              style={{
-                fontSize: 18,
-                marginTop: 8,
-                marginBottom: 12,
-                fontWeight: 'bold',
-                color: Colors.light.onSurface,
-              }}
-            >
-              Vehicle Details
-            </H1>
-            <TextInput
-              placeholder="Vehicle Make (e.g. Toyota)"
-              style={styles.input}
-              value={vehicleMake}
-              onChangeText={setVehicleMake}
-            />
-            <TextInput
-              placeholder="Vehicle Model (e.g. Prius)"
-              style={styles.input}
-              value={vehicleModel}
-              onChangeText={setVehicleModel}
-            />
-            <TextInput
-              placeholder="License Plate Number"
-              style={styles.input}
-              value={licensePlate}
-              onChangeText={setLicensePlate}
-              autoCapitalize="characters"
             />
 
             <H1

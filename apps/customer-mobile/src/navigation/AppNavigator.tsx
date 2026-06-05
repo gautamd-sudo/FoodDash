@@ -13,6 +13,19 @@ import OrdersScreen from '../screens/main/OrdersScreen';
 import ProfileScreen from '../screens/main/ProfileScreen';
 import RestaurantDetailScreen from '../screens/main/RestaurantDetailScreen';
 import OrderTrackingScreen from '../screens/main/OrderTrackingScreen';
+import OrderDetailsScreen from '../screens/main/OrderDetailsScreen';
+import SavedAddressesScreen from '../screens/profile/SavedAddressesScreen';
+import AddEditAddressScreen from '../screens/profile/AddEditAddressScreen';
+import CheckoutScreen from '../screens/main/CheckoutScreen';
+import PaymentStatusScreen from '../screens/main/PaymentStatusScreen';
+import NotificationCenterScreen from '../screens/main/NotificationCenterScreen';
+import ReferralScreen from '../screens/profile/ReferralScreen';
+import RateOrderScreen from '../screens/main/RateOrderScreen';
+import NotificationPreferencesScreen from '../screens/profile/NotificationPreferencesScreen';
+import WalletScreen from '../screens/profile/WalletScreen';
+import SupportTicketsScreen from '../screens/main/SupportTicketsScreen';
+import TicketChatScreen from '../screens/main/TicketChatScreen';
+import CreateTicketScreen from '../screens/main/CreateTicketScreen';
 import { Colors } from '@fooddash/ui';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -75,6 +88,19 @@ export default function AppNavigator() {
           <Stack.Screen name="Main" component={TabNavigator} />
           <Stack.Screen name="RestaurantDetail" component={RestaurantDetailScreen} />
           <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+          <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} options={{ headerShown: true, title: 'Order Details' }} />
+          <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} options={{ headerShown: true, title: 'Saved Addresses' }} />
+          <Stack.Screen name="AddEditAddress" component={AddEditAddressScreen} options={{ headerShown: true, title: 'Address' }} />
+          <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ headerShown: true, title: 'Checkout' }} />
+          <Stack.Screen name="PaymentStatus" component={PaymentStatusScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="NotificationCenter" component={NotificationCenterScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="Referral" component={ReferralScreen} options={{ headerShown: true, title: 'Refer & Earn' }} />
+          <Stack.Screen name="RateOrder" component={RateOrderScreen} options={{ headerShown: true, title: 'Rate Order' }} />
+          <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} options={{ headerShown: true, title: 'Preferences' }} />
+          <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="SupportTickets" component={SupportTicketsScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="TicketChat" component={TicketChatScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="CreateTicket" component={CreateTicketScreen} options={{ headerShown: false }} />
         </>
       ) : (
         <Stack.Screen name="Auth" component={AuthNavigator} />

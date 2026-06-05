@@ -11,69 +11,72 @@ import {
   ListItemAvatar,
   Avatar,
   Divider,
+  CircularProgress,
 } from '@mui/material';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import ShoppingBagIcon from '@mui/icons-material/ShoppingBag';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import ChecklistIcon from '@mui/icons-material/Checklist';
+import ReceiptIcon from '@mui/icons-material/Receipt';
 import { useAppSelector } from '../store';
 import { formatPrice } from '@fooddash/shared';
+import { useGetRestaurantAnalyticsQuery } from '../store/api/analyticsApi';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 export default function OverviewScreen() {
   const activeOrders = useAppSelector((state) => state.restaurant.activeOrders);
-  const menuItems = useAppSelector((state) => state.restaurant.menuItems);
+  const { data: analytics, isLoading } = useGetRestaurantAnalyticsQuery();
 
-  const totalSales = 124250; // $1,242.50
-  const avgPrepTime = '12.4 mins';
-  const itemsInStock = menuItems.filter((i) => i.isAvailable).length;
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 
-  const metrics = [
-    {
-      title: "Today's Revenue",
-      value: formatPrice(totalSales),
-      icon: <PaymentsIcon sx={{ color: '#006d34' }} />,
-      color: '#006d34',
-    },
-    {
-      title: 'Active Orders',
-      value: activeOrders.length.toString(),
-      icon: <ShoppingBagIcon sx={{ color: '#a33800' }} />,
-      color: '#a33800',
-    },
-    {
-      title: 'Avg. Prep Time',
-      value: avgPrepTime,
-      icon: <AccessTimeIcon sx={{ color: '#99452a' }} />,
-      color: '#99452a',
-    },
-    {
-      title: 'Items In Stock',
-      value: `${itemsInStock}/${menuItems.length}`,
-      icon: <ChecklistIcon sx={{ color: '#006d34' }} />,
-      color: '#006d34',
-    },
-  ];
+  const metrics = analytics
+    ? [
+        {
+          title: "Today's Revenue",
+          value: formatPrice(analytics.revenueToday),
+          icon: <PaymentsIcon sx={{ color: '#006d34' }} />,
+          color: '#006d34',
+        },
+        {
+          title: 'Orders Today',
+          value: analytics.ordersToday.toString(),
+          icon: <ShoppingBagIcon sx={{ color: '#a33800' }} />,
+          color: '#a33800',
+        },
+        {
+          title: 'Avg. Order Value',
+          value: formatPrice(analytics.averageOrderValue),
+          icon: <ReceiptIcon sx={{ color: '#004b87' }} />,
+          color: '#004b87',
+        },
+      ]
+    : [];
 
   return (
     <Box sx={{ flexGrow: 1 }}>
       {/* Metric Cards Grid */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {metrics.map((metric, idx) => (
-          <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
-            <Card>
+          <Grid size={{ xs: 12, md: 4 }} key={idx}>
+            <Card sx={{ borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
               <CardContent
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   p: 3,
+                  '&:last-child': { pb: 3 },
                 }}
               >
                 <Box>
                   <Typography
                     variant="body2"
                     color="text.secondary"
-                    sx={{ fontWeight: 600, uppercase: 'true' }}
+                    sx={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}
                   >
                     {metric.title}
                   </Typography>
@@ -83,10 +86,10 @@ export default function OverviewScreen() {
                 </Box>
                 <Box
                   sx={{
-                    width: 48,
-                    height: 48,
+                    width: 56,
+                    height: 56,
                     borderRadius: '50%',
-                    bgcolor: 'rgba(0, 0, 0, 0.04)',
+                    bgcolor: `${metric.color}15`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -102,47 +105,46 @@ export default function OverviewScreen() {
 
       {/* Main Charts & Feed Section */}
       <Grid container spacing={3}>
-        {/* Mock Hourly Sales Graph */}
+        {/* Top Selling Items Graph */}
         <Grid size={{ xs: 12, md: 8 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
-                Hourly Sales Trend
+          <Card sx={{ height: '100%', borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
+            <CardContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3 }}>
+                Top Selling Items
               </Typography>
-              <Box
-                sx={{
-                  height: 260,
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'space-between',
-                  pt: 2,
-                  gap: 1,
-                }}
-              >
-                {[120, 240, 180, 310, 420, 290, 560, 480, 610, 750, 680, 920].map((val, idx) => (
-                  <Box
-                    key={idx}
-                    sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-                  >
-                    <Box
-                      sx={{
-                        width: '100%',
-                        height: `${(val / 1000) * 200}px`,
-                        bgcolor: idx === 11 ? '#006d34' : 'rgba(0, 109, 52, 0.2)',
-                        borderRadius: '4px 4px 0 0',
-                        '&:hover': {
-                          bgcolor: '#006d34',
-                        },
-                      }}
-                    />
-                    <Typography
-                      variant="caption"
-                      sx={{ mt: 1, color: 'text.secondary', fontSize: 10 }}
-                    >
-                      {idx + 11}h
-                    </Typography>
-                  </Box>
-                ))}
+              <Box sx={{ flexGrow: 1, minHeight: 300 }}>
+                {analytics?.topSellingItems && analytics.topSellingItems.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analytics.topSellingItems} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e0e0" />
+                      <XAxis 
+                        dataKey="name" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{ fill: '#666', fontSize: 12 }} 
+                      />
+                      <YAxis 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{ fill: '#666', fontSize: 12 }}
+                      />
+                      <Tooltip 
+                        cursor={{ fill: 'rgba(0, 109, 52, 0.05)' }}
+                        contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
+                      />
+                      <Bar 
+                        dataKey="quantity" 
+                        fill="#006d34" 
+                        radius={[4, 4, 0, 0]} 
+                        barSize={40}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <Typography color="text.secondary" sx={{ textAlign: 'center', mt: 10 }}>
+                    No data available
+                  </Typography>
+                )}
               </Box>
             </CardContent>
           </Card>
@@ -150,7 +152,7 @@ export default function OverviewScreen() {
 
         {/* Live Order Feeds */}
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ height: '100%' }}>
+          <Card sx={{ height: '100%', borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
                 Live Activity Log
@@ -169,7 +171,7 @@ export default function OverviewScreen() {
                         primary={
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                             <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                              {order.customerName}
+                              {order.customerName || 'Customer'}
                             </Typography>
                             <Typography
                               variant="caption"
@@ -182,7 +184,7 @@ export default function OverviewScreen() {
                         }
                         secondary={
                           <Typography variant="caption" color="text.secondary">
-                            Order {order.id} • {formatPrice(order.total)}
+                            Order {order.id.slice(-6)} • {formatPrice(order.total)}
                           </Typography>
                         }
                       />

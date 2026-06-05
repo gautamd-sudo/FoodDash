@@ -3,11 +3,13 @@ import { View, StyleSheet, SafeAreaView } from 'react-native';
 import { H2, H3, Body, Button, Colors } from '@fooddash/ui';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { logout } from '../../store/slices/authSlice';
+import { useNavigation } from '@react-navigation/native';
 
 export default function ProfileScreen() {
   const driverProfile = useAppSelector((state) => state.auth.driverProfile);
   const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
+  const navigation = useNavigation();
 
   const handleLogout = () => {
     dispatch(logout());
@@ -60,6 +62,14 @@ export default function ProfileScreen() {
             License Plate: {driverProfile?.vehicleInfo.licensePlate || '7XYZ89'}
           </Body>
         </View>
+
+        <Button 
+          variant="outline" 
+          style={{ marginBottom: 16 }}
+          onPress={() => (navigation as any).navigate('NotificationPreferences')}
+        >
+          Notification Preferences
+        </Button>
 
         <Button onPress={handleLogout} variant="danger" size="lg" style={{ marginTop: 'auto' }}>
           Log Out

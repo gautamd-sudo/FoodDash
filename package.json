@@ -5,6 +5,12 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:admin-dashboard": "turbo run dev --filter=admin-dashboard",
+    "dev:api": "turbo run dev --filter=api",
+    "dev:customer-mobile": "turbo run dev --filter=customer-mobile",
+    "dev:driver-mobile": "turbo run dev --filter=driver-mobile",
+    "dev:marketing": "turbo run dev --filter=marketing",
+    "dev:restaurant-dashboard": "turbo run dev --filter=restaurant-dashboard",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "prepare": "husky"

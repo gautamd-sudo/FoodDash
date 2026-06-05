@@ -1,35 +1,81 @@
-import React from 'react';
-import { View, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, SafeAreaView, TouchableOpacity, Platform, Text } from 'react-native';
 import { H2, Body, Button, Caption, Colors } from '@fooddash/ui';
 import { useAppSelector } from '../../store';
+import MapView, { Marker } from 'react-native-maps';
+import MapViewDirections from 'react-native-maps-directions';
+
+const GOOGLE_MAPS_APIKEY = "mock_api_key_for_dev";
 
 export default function NavigationScreen({ navigation }: any) {
-  const activeOrder = useAppSelector((state) => state.orders.activeOrder);
+  const activeOrder = useAppSelector((state: any) => state.orders.activeOrder);
+  const [etaInfo, setEtaInfo] = useState<{ distance: string; duration: string }>({
+    distance: '0 miles',
+    duration: '0 mins',
+  });
+
+  const [driverLocation, setDriverLocation] = useState({ lat: 40.7100, lng: -74.0040 });
+  
+  const restaurantLocation = { lat: 40.7128, lng: -74.0060 };
+  const customerLocation = activeOrder?.deliveryAddress?.lat 
+    ? { lat: activeOrder.deliveryAddress.lat, lng: activeOrder.deliveryAddress.lng } 
+    : { lat: 40.7180, lng: -74.0100 };
+
+  const isHeadingToRestaurant = activeOrder?.status === 'ACCEPTED';
+  const destination = isHeadingToRestaurant ? restaurantLocation : customerLocation;
+
+  const renderMockMap = () => (
+    <View style={styles.mapContainer}>
+      <View style={styles.gridLineH1} />
+      <View style={styles.gridLineH2} />
+      <View style={styles.gridLineV1} />
+      <View style={styles.gridLineV2} />
+      <View style={styles.routeLine} />
+      <View style={[styles.marker, styles.driverMarker]}><Text style={{fontSize: 24}}>🚗</Text></View>
+      <View style={[styles.marker, styles.merchantMarker]}><Text style={{fontSize: 24}}>🏪</Text></View>
+    </View>
+  );
+
+  const renderRealMap = () => {
+    if (Platform.OS === 'web') return renderMockMap();
+
+    return (
+      <MapView
+        style={styles.mapContainer}
+        initialRegion={{
+          latitude: driverLocation.lat,
+          longitude: driverLocation.lng,
+          latitudeDelta: 0.04,
+          longitudeDelta: 0.04,
+        }}
+      >
+        <Marker coordinate={{ latitude: driverLocation.lat, longitude: driverLocation.lng }} title="You" pinColor="blue" />
+        <Marker coordinate={{ latitude: destination.lat, longitude: destination.lng }} title="Destination" pinColor="red" />
+        
+        <MapViewDirections
+          origin={{ latitude: driverLocation.lat, longitude: driverLocation.lng }}
+          destination={{ latitude: destination.lat, longitude: destination.lng }}
+          apikey={GOOGLE_MAPS_APIKEY}
+          strokeWidth={5}
+          strokeColor={Colors.light.primary}
+          optimizeWaypoints={true}
+          onReady={(result) => {
+            // Distance is in km. Convert to miles if preferred
+            const distInMiles = (result.distance * 0.621371).toFixed(1);
+            const durationInMins = Math.ceil(result.duration);
+            setEtaInfo({
+              distance: `${distInMiles} miles`,
+              duration: `${durationInMins} mins`
+            });
+          }}
+        />
+      </MapView>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Simulated Map View Background */}
-      <View style={styles.mapContainer}>
-        {/* Abstract grids representing roads */}
-        <View style={styles.gridLineH1} />
-        <View style={styles.gridLineH2} />
-        <View style={styles.gridLineV1} />
-        <View style={styles.gridLineV2} />
-
-        {/* Route Line */}
-        <View style={styles.routeLine} />
-
-        {/* Marker Emojis */}
-        <View style={[styles.marker, styles.driverMarker]}>
-          <Body style={{ fontSize: 24 }}>🚗</Body>
-        </View>
-        <View style={[styles.marker, styles.merchantMarker]}>
-          <Body style={{ fontSize: 24 }}>🏪</Body>
-        </View>
-        <View style={[styles.marker, styles.customerMarker]}>
-          <Body style={{ fontSize: 24 }}>📍</Body>
-        </View>
-      </View>
+      {renderRealMap()}
 
       {/* Floating Header */}
       <View style={styles.floatingHeader}>
@@ -39,9 +85,7 @@ export default function NavigationScreen({ navigation }: any) {
         <View style={styles.headerTextContainer}>
           <Caption style={{ color: Colors.light.primary, fontWeight: 'bold' }}>NAVIGATION</Caption>
           <H2 style={styles.directionTitle}>
-            {activeOrder?.status === 'ACCEPTED'
-              ? 'Head to Burger Craft'
-              : 'Head to Delivery Location'}
+            {isHeadingToRestaurant ? 'Head to Restaurant' : 'Head to Delivery Location'}
           </H2>
         </View>
       </View>
@@ -59,8 +103,8 @@ export default function NavigationScreen({ navigation }: any) {
         >
           <View style={styles.navInfoRow}>
             <View>
-              <H2 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>4 mins</H2>
-              <Body style={{ color: Colors.light.onSurfaceVariant }}>0.8 miles • 12:44 PM</Body>
+              <H2 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>{etaInfo.duration}</H2>
+              <Body style={{ color: Colors.light.onSurfaceVariant }}>{etaInfo.distance} • Now</Body>
             </View>
             <View style={styles.speedBadge}>
               <Caption style={{ color: Colors.light.primary, fontWeight: 'bold' }}>25 mph</Caption>
@@ -70,9 +114,9 @@ export default function NavigationScreen({ navigation }: any) {
           <View style={styles.divider} />
 
           <Body style={{ color: Colors.light.onSurface, fontWeight: '500' }}>
-            {activeOrder?.status === 'ACCEPTED'
-              ? 'Pickup: Burger Craft (555 Market St)'
-              : `Drop-off: ${activeOrder?.deliveryAddress || '123 Pine St'}`}
+            {isHeadingToRestaurant
+              ? `Pickup: ${activeOrder?.restaurant?.name || 'Restaurant'}`
+              : `Drop-off: ${activeOrder?.deliveryAddress?.line1 || 'Customer Address'}`}
           </Body>
 
           <Button

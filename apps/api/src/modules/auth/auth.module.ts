@@ -12,12 +12,11 @@ import { UsersModule } from '../users/users.module';
     UsersModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
-      imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('jwt.secret', 'fooddash-super-secret-jwt-key'),
         signOptions: {
-          expiresIn: configService.get<string>('jwt.expiresIn', '7d'),
+          expiresIn: configService.get<string>('jwt.expiresIn', '15m'),
         },
       }),
     }),

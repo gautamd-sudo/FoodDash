@@ -15,11 +15,20 @@ export class RatingDocument extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   targetId: MongooseSchema.Types.ObjectId;
 
-  @Prop({ required: true, min: 1, max: 5 })
+  @Prop({ type: Number, required: true, min: 1, max: 5 })
   score: number;
 
-  @Prop()
+  @Prop({ type: String })
   comment?: string;
+
+  @Prop({ type: String, enum: ['PUBLISHED', 'FLAGGED', 'HIDDEN'], default: 'PUBLISHED' })
+  status: 'PUBLISHED' | 'FLAGGED' | 'HIDDEN';
+
+  @Prop({ type: String })
+  flagReason?: string;
+
+  @Prop({ type: String })
+  moderatorNotes?: string;
 }
 
 export const RatingSchema = SchemaFactory.createForClass(RatingDocument);

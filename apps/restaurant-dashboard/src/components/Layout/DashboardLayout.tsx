@@ -21,6 +21,8 @@ import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import HistoryIcon from '@mui/icons-material/History';
 import StoreIcon from '@mui/icons-material/Store';
+import StarRateIcon from '@mui/icons-material/StarRate';
+import SettingsIcon from '@mui/icons-material/Settings';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { toggleBranchStatus } from '../../store/slices/restaurantSlice';
 
@@ -45,8 +47,11 @@ export default function DashboardLayout({
     { id: 'overview', text: 'Overview', icon: <DashboardIcon /> },
     { id: 'active-orders', text: 'Active Orders', icon: <ReceiptIcon /> },
     { id: 'kitchen-board', text: 'Kitchen Board', icon: <SoupKitchenIcon /> },
+    { id: 'kitchen-display', text: 'Kitchen Display', icon: <SoupKitchenIcon /> },
     { id: 'menu-mgmt', text: 'Menu Management', icon: <MenuBookIcon /> },
     { id: 'history', text: 'Order History', icon: <HistoryIcon /> },
+    { id: 'ratings', text: 'Reviews', icon: <StarRateIcon /> },
+    { id: 'settings', text: 'Settings', icon: <SettingsIcon /> },
   ];
 
   return (

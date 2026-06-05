@@ -1,23 +1,48 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, SafeAreaView, Switch } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, SafeAreaView, Switch, Alert } from 'react-native';
 import { H2, H3, Body, Caption, Button, Colors } from '@fooddash/ui';
 import { useAppSelector, useAppDispatch } from '../../store';
-import { toggleOnline } from '../../store/slices/authSlice';
+import { updateDriverAvailability } from '../../store/slices/driverProfileSlice';
 import { acceptOrder } from '../../store/slices/ordersSlice';
+import { DriverAvailabilityStatus } from '@fooddash/types';
+import { initSocket, updateAvailabilityState, updateLocationTrackingConfig, startLocationTracking, stopLocationTracking } from '../../services/locationService';
 
 export default function DashboardScreen({ navigation }: any) {
-  const isOnline = useAppSelector((state) => state.auth.isOnline);
+  const profile = useAppSelector((state) => state.driverProfile.profile);
+  const availability = profile?.availability || 'OFFLINE';
+  const isOnline = availability === 'ONLINE' || availability === 'BUSY';
+  
   const activeOrder = useAppSelector((state) => state.orders.activeOrder);
   const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
 
+  // Initialize socket and location tracking based on profile
+  useEffect(() => {
+    if (profile?.id) {
+      initSocket(profile.id);
+      updateAvailabilityState(availability);
+      
+      if (availability !== 'OFFLINE') {
+        startLocationTracking(availability);
+      } else {
+        stopLocationTracking();
+      }
+    }
+  }, [profile?.id, availability]);
+
   // State to simulate incoming delivery request overlay on dashboard
   const [incomingOffer, setIncomingOffer] = useState<any>(null);
 
-  const handleToggleOnline = (value: boolean) => {
-    dispatch(toggleOnline(value));
-    if (!value) {
-      setIncomingOffer(null);
+  const handleToggleOnline = async (value: boolean) => {
+    try {
+      const newAvailability = value ? 'ONLINE' : 'OFFLINE';
+      await dispatch(updateDriverAvailability(newAvailability)).unwrap();
+      
+      if (!value) {
+        setIncomingOffer(null);
+      }
+    } catch (e) {
+      Alert.alert('Status Update Failed', String(e));
     }
   };
 
@@ -33,8 +58,9 @@ export default function DashboardScreen({ navigation }: any) {
     });
   };
 
-  const handleAcceptRequest = () => {
+  const handleAcceptRequest = async () => {
     if (incomingOffer) {
+      await dispatch(updateDriverAvailability('ON_DELIVERY')).unwrap();
       dispatch(
         acceptOrder({
           id: incomingOffer.id,
@@ -83,10 +109,10 @@ export default function DashboardScreen({ navigation }: any) {
           <Body
             style={[
               styles.statusText,
-              { color: isOnline ? Colors.light.primary : Colors.light.onSurfaceVariant },
+              { color: availability === 'ONLINE' ? Colors.light.primary : (availability === 'BUSY' ? Colors.light.error : Colors.light.onSurfaceVariant) },
             ]}
           >
-            {isOnline ? 'Online' : 'Offline'}
+            {availability}
           </Body>
           <Switch
             value={isOnline}

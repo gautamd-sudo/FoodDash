@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "apps/marketing/package.json", "use": "@vercel/next" },
+    { "src": "apps/admin-dashboard/package.json", "use": "@vercel/static-build" },
+    { "src": "apps/restaurant-dashboard/package.json", "use": "@vercel/static-build" }
+  ],
+  "routes": [
+    { "src": "/admin(.*)", "dest": "/apps/admin-dashboard/$1" },
+    { "src": "/restaurant(.*)", "dest": "/apps/restaurant-dashboard/$1" },
+    { "src": "/(.*)", "dest": "/apps/marketing/$1" }
+  ]
+}

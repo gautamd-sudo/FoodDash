@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,87 +7,89 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { H2, Body, Caption, MenuItemCard, Colors } from '@fooddash/ui';
-import { useAppDispatch } from '../../store';
-import { addToCart } from '../../store/slices/cartSlice';
-
-const MOCK_RESTAURANTS_DETAILS: Record<string, any> = {
-  'rest-1': {
-    name: 'Burger Craft',
-    rating: 4.8,
-    tags: ['Burgers', 'Fast Food'],
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
-  },
-  'rest-2': {
-    name: 'Pizza Di Roma',
-    rating: 4.6,
-    tags: ['Pizza', 'Italian'],
-    imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
-  },
-  'rest-3': {
-    name: 'Sushi Zen',
-    rating: 4.9,
-    tags: ['Sushi', 'Japanese'],
-    imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=500',
-  },
-};
-
-const MOCK_MENU = [
-  {
-    id: 'menu-1',
-    name: 'Classic Wagyu Burger',
-    description:
-      'Double wagyu beef patty, cheddar cheese, special truffle aioli, toasted brioche bun.',
-    price: 1800,
-    priceText: '$18.00',
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
-    category: 'Burgers',
-  },
-  {
-    id: 'menu-2',
-    name: 'Truffle Fries',
-    description:
-      'Crispy golden fries tossed in white truffle oil, grated parmesan cheese, fresh parsley.',
-    price: 750,
-    priceText: '$7.50',
-    imageUrl: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=500',
-    category: 'Sides',
-  },
-  {
-    id: 'menu-3',
-    name: 'Craft IPA Beer',
-    description: 'Local artisanal IPA with refreshing citrus notes and crisp bitter finish.',
-    price: 600,
-    priceText: '$6.00',
-    category: 'Drinks',
-  },
-];
+import { useGetMenuCategoriesQuery, useGetMenuItemsQuery } from '../../store/api/menusApi';
+import { useGetRestaurantByIdQuery } from '../../store/api/restaurantsApi';
+import { useGetCartQuery, useAddToCartMutation, useClearCartMutation } from '../../store/api/cartApi';
 
 export default function RestaurantDetailScreen({ route, navigation }: any) {
-  const { restaurantId } = route.params;
-  const restaurant = MOCK_RESTAURANTS_DETAILS[restaurantId] || MOCK_RESTAURANTS_DETAILS['rest-1'];
-  const [selectedCategory, setSelectedCategory] = useState('Burgers');
-  const dispatch = useAppDispatch();
+  const { restaurantId, restaurant: initialRestaurant } = route.params;
+  const { data: restaurantData, isLoading: isLoadingRest } = useGetRestaurantByIdQuery(restaurantId, { skip: !!initialRestaurant });
+  const { data: categories, isLoading: isLoadingCat } = useGetMenuCategoriesQuery(restaurantId);
+  const { data: menuItems, isLoading: isLoadingMenu } = useGetMenuItemsQuery(restaurantId);
+  
+  const { data: cart } = useGetCartQuery();
+  const [addToCart] = useAddToCartMutation();
+  const [clearCart] = useClearCartMutation();
 
-  const handleAddItem = (item: any) => {
-    dispatch(
-      addToCart({
-        item: {
-          menuItemId: item.id,
-          name: item.name,
-          quantity: 1,
-          basePrice: item.price,
-          selectedModifiers: [],
-        },
-        restaurantId,
-        deliveryFee: 299, // $2.99 Delivery Fee
-      }),
-    );
-    Alert.alert('Success', `${item.name} added to cart!`);
+  const restaurant = initialRestaurant || restaurantData;
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (categories && categories.length > 0 && !selectedCategoryId) {
+      setSelectedCategoryId(categories[0]._id);
+    }
+  }, [categories, selectedCategoryId]);
+
+  const handleAddItem = async (item: any) => {
+    const payload = {
+      item: {
+        menuItemId: item._id,
+        name: item.name,
+        quantity: 1,
+        basePrice: item.price,
+        selectedModifiers: [],
+      },
+      restaurantId,
+      deliveryFee: 299,
+    };
+
+    if (cart && cart.restaurantId && cart.restaurantId !== restaurantId) {
+      Alert.alert(
+        'Different Restaurant',
+        'You have items from another restaurant in your cart. Clear the cart and add this item?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Clear & Add', 
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await clearCart().unwrap();
+                await addToCart(payload).unwrap();
+                Alert.alert('Success', `${item.name} added to cart!`);
+              } catch (e) {
+                Alert.alert('Error', 'Failed to add item to cart');
+              }
+            }
+          }
+        ]
+      );
+      return;
+    }
+
+    try {
+      await addToCart(payload).unwrap();
+      Alert.alert('Success', `${item.name} added to cart!`);
+    } catch (e) {
+      Alert.alert('Error', 'Failed to add item to cart');
+    }
   };
 
-  const filteredMenu = MOCK_MENU.filter((m) => m.category === selectedCategory);
+  if (isLoadingRest || isLoadingCat || isLoadingMenu) {
+    return (
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+      </SafeAreaView>
+    );
+  }
+
+  if (!restaurant) return null;
+
+  const filteredMenu = menuItems?.filter((m: any) => m.category === selectedCategoryId && m.isAvailable) || [];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -102,12 +104,12 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32 }}
       >
-        <Image source={{ uri: restaurant.imageUrl }} style={styles.heroImage} />
+        <Image source={{ uri: restaurant.imageUrl || 'https://via.placeholder.com/500' }} style={styles.heroImage} />
 
         <View style={styles.infoWrapper}>
           <H2 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>{restaurant.name}</H2>
           <Body style={{ marginTop: 4, color: Colors.light.onSurfaceVariant }}>
-            ⭐ {restaurant.rating} • {restaurant.tags.join(', ')}
+            ⭐ 4.8 • {(restaurant.cuisineTypes || []).join(', ')}
           </Body>
           <Caption style={{ marginTop: 8, color: Colors.light.outline }}>
             📍 Delivery ETA: 20-30 min
@@ -115,47 +117,55 @@ export default function RestaurantDetailScreen({ route, navigation }: any) {
         </View>
 
         {/* Category selector */}
-        <View style={styles.tabContainer}>
-          {['Burgers', 'Sides', 'Drinks'].map((cat) => (
-            <TouchableOpacity
-              key={cat}
-              style={[
-                styles.tabBtn,
-                selectedCategory === cat
-                  ? { borderBottomColor: Colors.light.primary, borderBottomWidth: 3 }
-                  : {},
-              ]}
-              onPress={() => setSelectedCategory(cat)}
-            >
-              <Body
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
+          <View style={styles.tabContainer}>
+            {categories?.map((cat: any) => (
+              <TouchableOpacity
+                key={cat._id}
                 style={[
-                  styles.tabText,
-                  {
-                    color:
-                      selectedCategory === cat
-                        ? Colors.light.primary
-                        : Colors.light.onSurfaceVariant,
-                  },
+                  styles.tabBtn,
+                  selectedCategoryId === cat._id
+                    ? { borderBottomColor: Colors.light.primary, borderBottomWidth: 3 }
+                    : {},
                 ]}
+                onPress={() => setSelectedCategoryId(cat._id)}
               >
-                {cat}
-              </Body>
-            </TouchableOpacity>
-          ))}
-        </View>
+                <Body
+                  style={[
+                    styles.tabText,
+                    {
+                      color:
+                        selectedCategoryId === cat._id
+                          ? Colors.light.primary
+                          : Colors.light.onSurfaceVariant,
+                    },
+                  ]}
+                >
+                  {cat.name}
+                </Body>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
 
         {/* Menu Items */}
         <View style={styles.menuWrapper}>
-          {filteredMenu.map((item) => (
+          {filteredMenu.map((item: any) => (
             <MenuItemCard
-              key={item.id}
+              key={item._id}
               name={item.name}
               description={item.description}
-              priceText={item.priceText}
-              imageUrl={item.imageUrl}
+              priceText={`$${item.price.toFixed(2)}`}
+              imageUrl={item.imageUrl || 'https://via.placeholder.com/150'}
               onAddPress={() => handleAddItem(item)}
+              id={item._id}
             />
           ))}
+          {filteredMenu.length === 0 && (
+            <Body style={{ textAlign: 'center', marginTop: 20, color: Colors.light.onSurfaceVariant }}>
+              No items available in this category.
+            </Body>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -186,16 +196,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: Colors.light.outlineVariant,
   },
-  tabContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+  tabScroll: {
     borderBottomWidth: 0.5,
     borderBottomColor: Colors.light.outlineVariant,
     backgroundColor: Colors.light.surfaceContainerLowest,
   },
+  tabContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+  },
   tabBtn: {
     paddingVertical: 14,
-    width: '33%',
+    paddingHorizontal: 16,
     alignItems: 'center',
   },
   tabText: {

@@ -23,4 +23,24 @@ export class UsersService {
   async update(id: string, updateDto: any): Promise<UserDocument | null> {
     return this.userModel.findByIdAndUpdate(id, updateDto, { new: true }).exec();
   }
+
+  async changePassword(id: string, newPasswordHash: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(id, { passwordHash: newPasswordHash }, { new: true }).exec();
+  }
+
+  async addFcmToken(userId: string, token: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(
+      userId,
+      { $addToSet: { fcmTokens: token } },
+      { new: true }
+    ).exec();
+  }
+
+  async removeFcmToken(userId: string, token: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(
+      userId,
+      { $pull: { fcmTokens: token } },
+      { new: true }
+    ).exec();
+  }
 }

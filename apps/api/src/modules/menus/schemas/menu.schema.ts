@@ -3,13 +3,13 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
 
 @Schema()
 export class ModifierOption {
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   price: number;
 
-  @Prop({ default: true })
+  @Prop({ type: Boolean, default: true })
   isAvailable: boolean;
 }
 
@@ -17,16 +17,16 @@ const ModifierOptionSchema = SchemaFactory.createForClass(ModifierOption);
 
 @Schema()
 export class ModifierGroup {
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ default: false })
+  @Prop({ type: Boolean, default: false })
   isRequired: boolean;
 
-  @Prop({ default: 0 })
+  @Prop({ type: Number, default: 0 })
   minSelections: number;
 
-  @Prop({ default: 1 })
+  @Prop({ type: Number, default: 1 })
   maxSelections: number;
 
   @Prop({ type: [ModifierOptionSchema], default: [] })
@@ -40,27 +40,45 @@ export class MenuItemDocument extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'RestaurantDocument', required: true })
   restaurantId: MongooseSchema.Types.ObjectId;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   description: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   price: number;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   imageUrl: string;
 
-  @Prop({ required: true })
-  category: string;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'MenuCategoryDocument', required: true })
+  category: MongooseSchema.Types.ObjectId;
 
-  @Prop({ default: true })
+  @Prop({ type: Boolean, default: true })
   isAvailable: boolean;
 
+  @Prop({ type: Number, default: 15 })
+  preparationTimeMinutes: number;
+
+  @Prop({ type: Object, default: {} })
+  nutritionalInfo: {
+    calories?: number;
+    protein?: number;
+    carbs?: number;
+    fats?: number;
+  };
+
   @Prop({ type: [ModifierGroupSchema], default: [] })
-  modifiers: ModifierGroup[];
+  variants: ModifierGroup[]; // e.g. Size: Small/Large
+
+  @Prop({ type: [ModifierGroupSchema], default: [] })
+  addons: ModifierGroup[]; // e.g. Extra Cheese
 }
 
 export const MenuItemSchema = SchemaFactory.createForClass(MenuItemDocument);
+
+// Performance Indexes
+MenuItemSchema.index({ restaurantId: 1, isAvailable: 1 });
+MenuItemSchema.index({ categoryId: 1 });
 export type MenuItemDocumentType = MenuItemDocument & Document;

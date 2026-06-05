@@ -9,6 +9,8 @@ import UserManagementScreen from './screens/UserManagementScreen';
 import RestaurantManagementScreen from './screens/RestaurantManagementScreen';
 import AnalyticsScreen from './screens/AnalyticsScreen';
 import OperationsMonitoringScreen from './screens/OperationsMonitoringScreen';
+import PromotionsManagementScreen from './screens/PromotionsManagementScreen';
+import SupportDashboardScreen from './screens/SupportDashboardScreen';
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -25,6 +27,10 @@ function AppContent() {
         return <AnalyticsScreen />;
       case 'operations':
         return <OperationsMonitoringScreen />;
+      case 'promotions':
+        return <PromotionsManagementScreen />;
+      case 'support':
+        return <SupportDashboardScreen />;
       default:
         return <GlobalDashboardScreen />;
     }

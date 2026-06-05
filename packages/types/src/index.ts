@@ -1,32 +1,24 @@
-export type UserRole =
-  | 'CUSTOMER'
-  | 'DRIVER'
-  | 'RESTAURANT_OWNER'
-  | 'RESTAURANT_MANAGER'
-  | 'RESTAURANT_KITCHEN'
-  | 'ADMIN';
+export * from './user';
+export * from './auth';
+export * from './address';
+export * from './support';
 
 export type OrderStatus =
-  | 'PENDING'
-  | 'ACCEPTED'
+  | 'PLACED'
+  | 'CONFIRMED'
   | 'PREPARING'
-  | 'READY'
-  | 'ASSIGNED'
-  | 'ARRIVED_MERCHANT'
+  | 'READY_FOR_PICKUP'
   | 'PICKED_UP'
-  | 'ARRIVED_CUSTOMER'
+  | 'ON_THE_WAY'
   | 'DELIVERED'
   | 'CANCELLED';
 
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  role: UserRole;
-  createdAt: string;
-  updatedAt: string;
+export interface OrderTimelineEvent {
+  status: OrderStatus;
+  timestamp: string;
+  description: string;
 }
+
 
 export interface Restaurant {
   id: string;
@@ -82,6 +74,33 @@ export interface OrderItem {
   }[];
 }
 
+export interface CartItem {
+  id?: string;
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  basePrice: number;
+  selectedModifiers: {
+    groupId: string;
+    optionId: string;
+    name: string;
+    price: number;
+  }[];
+}
+
+export interface Cart {
+  id?: string;
+  customerId?: string;
+  restaurantId: string | null;
+  items: CartItem[];
+  subtotal: number;
+  tax: number;
+  serviceFee: number;
+  deliveryFee: number;
+  discountAmount: number;
+  total: number;
+}
+
 export interface Order {
   id: string;
   customerId: string;
@@ -101,16 +120,52 @@ export interface Order {
   updatedAt: string;
 }
 
+export type DriverStatus = 
+  | 'PENDING'
+  | 'UNDER_REVIEW'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED';
+
+export type DriverAvailabilityStatus = 'OFFLINE' | 'ONLINE' | 'BUSY' | 'ON_DELIVERY';
+
 export interface Driver {
   id: string;
   userId: string;
+  status: DriverStatus;
+  personalDetails: {
+    fullName: string;
+    dateOfBirth: string;
+    phoneNumber: string;
+    address: string;
+  };
   vehicleInfo: {
     make: string;
     model: string;
     year: number;
+    color: string;
     licensePlate: string;
+    registrationNumber: string;
   };
-  isOnline: boolean;
+  drivingLicense: {
+    number: string;
+    expiryDate: string;
+    frontImageUrl: string;
+    backImageUrl: string;
+  };
+  identityDocuments: {
+    type: string;
+    number: string;
+    frontImageUrl: string;
+    backImageUrl: string;
+  };
+  bankAccountDetails: {
+    accountName: string;
+    accountNumber: string;
+    routingNumber: string;
+    bankName: string;
+  };
+  availability: DriverAvailabilityStatus;
   currentLocation?: {
     lat: number;
     lng: number;
@@ -119,4 +174,34 @@ export interface Driver {
   rating: number;
   acceptanceRate: number;
   weeklyEarnings: number;
+  rejectionReason?: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface RestaurantAnalytics {
+  ordersToday: number;
+  revenueToday: number;
+  averageOrderValue: number;
+  topSellingItems: {
+    name: string;
+    quantity: number;
+    revenue: number;
+  }[];
+}
+
+export interface DeliveryAnalytics {
+  averageDeliveryTime: number;
+  acceptanceRate: number;
+  completionRate: number;
+  driverUtilization: number;
+  lateDeliveries: number;
+  totalDelivered: number;
 }

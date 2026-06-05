@@ -1,4 +1,4 @@
-import { Controller, Post, Param, UseGuards } from '@nestjs/common';
+import { Controller, Post, Param, UseGuards, Inject } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -10,7 +10,7 @@ import { DispatchService } from './dispatch.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('dispatch')
 export class DispatchController {
-  constructor(private readonly dispatchService: DispatchService) {}
+  constructor(@Inject(DispatchService) private readonly dispatchService: DispatchService) {}
 
   @Post(':orderId/match')
   @Roles('ADMIN')

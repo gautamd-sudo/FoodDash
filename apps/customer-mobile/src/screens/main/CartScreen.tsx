@@ -1,59 +1,50 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Alert, ActivityIndicator } from 'react-native';
 import { H2, H3, Body, Button, EmptyState, Colors } from '@fooddash/ui';
-import { useAppSelector, useAppDispatch } from '../../store';
-import { updateQuantity, clearCart } from '../../store/slices/cartSlice';
+import { useGetCartQuery, useUpdateCartItemMutation, useClearCartMutation } from '../../store/api/cartApi';
 import { formatPrice } from '@fooddash/shared';
 
 export default function CartScreen({ navigation }: any) {
-  const cart = useAppSelector((state) => state.cart);
-  const dispatch = useAppDispatch();
+  const { data: cart, isLoading } = useGetCartQuery();
+  const [updateQuantity] = useUpdateCartItemMutation();
+  const [clearCart] = useClearCartMutation();
 
-  const handleIncreaseQty = (item: any) => {
-    dispatch(
-      updateQuantity({
-        menuItemId: item.menuItemId,
-        selectedModifiers: item.selectedModifiers,
+  const handleIncreaseQty = async (item: any) => {
+    try {
+      await updateQuantity({
+        itemId: item.id || item._id || item.menuItemId,
         quantity: item.quantity + 1,
-      }),
-    );
+      }).unwrap();
+    } catch (e) {
+      Alert.alert('Error', 'Failed to update quantity');
+    }
   };
 
-  const handleDecreaseQty = (item: any) => {
-    dispatch(
-      updateQuantity({
-        menuItemId: item.menuItemId,
-        selectedModifiers: item.selectedModifiers,
+  const handleDecreaseQty = async (item: any) => {
+    try {
+      await updateQuantity({
+        itemId: item.id || item._id || item.menuItemId,
         quantity: item.quantity - 1,
-      }),
+      }).unwrap();
+    } catch (e) {
+      Alert.alert('Error', 'Failed to update quantity');
+    }
+  };
+
+  const handleCheckout = () => {
+    if (!cart || !cart.items || cart.items.length === 0) return;
+    navigation.navigate('Checkout');
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+      </SafeAreaView>
     );
-  };
+  }
 
-  const calculateSubtotal = () => {
-    return cart.items.reduce((sum, item) => sum + item.basePrice * item.quantity, 0);
-  };
-
-  const subtotal = calculateSubtotal();
-  const deliveryFee = cart.deliveryFee;
-  const serviceFee = subtotal > 0 ? 150 : 0; // Mock service fee $1.50
-  const total = subtotal + deliveryFee + serviceFee;
-
-  const handlePlaceOrder = () => {
-    if (cart.items.length === 0) return;
-
-    // Simulate placing order
-    Alert.alert('Order Placed', 'Your order has been submitted successfully!', [
-      {
-        text: 'Track Order',
-        onPress: () => {
-          dispatch(clearCart());
-          navigation.navigate('OrderTracking', { orderId: 'FD-mock-123' });
-        },
-      },
-    ]);
-  };
-
-  if (cart.items.length === 0) {
+  if (!cart || !cart.items || cart.items.length === 0) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.emptyContainer}>
@@ -68,6 +59,14 @@ export default function CartScreen({ navigation }: any) {
     );
   }
 
+  // Assuming backend provides these, else fallback to calculation
+  const subtotal = cart.subtotal || cart.items.reduce((sum: number, item: any) => sum + item.basePrice * item.quantity, 0);
+  const deliveryFee = cart.deliveryFee || 0;
+  const serviceFee = cart.serviceFee || (subtotal > 0 ? 150 : 0); // Mock service fee $1.50
+  const tax = cart.tax || 0;
+  const discountAmount = cart.discountAmount || 0;
+  const total = cart.total || (subtotal + deliveryFee + serviceFee + tax - discountAmount);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -77,7 +76,7 @@ export default function CartScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Cart Items */}
         <View style={styles.cardSection}>
-          {cart.items.map((item, idx) => (
+          {cart.items.map((item: any, idx: number) => (
             <View
               key={idx}
               style={[styles.itemRow, { borderBottomColor: Colors.light.outlineVariant }]}
@@ -86,6 +85,11 @@ export default function CartScreen({ navigation }: any) {
                 <Body style={{ fontWeight: '600', color: Colors.light.onSurface }}>
                   {item.name}
                 </Body>
+                {item.selectedModifiers && item.selectedModifiers.map((mod: any, mIdx: number) => (
+                  <Body key={mIdx} style={{ color: Colors.light.onSurfaceVariant, fontSize: 12 }}>
+                    + {mod.name} {mod.price > 0 ? `(${formatPrice(mod.price)})` : ''}
+                  </Body>
+                ))}
                 <Body style={{ color: Colors.light.primary, fontWeight: 'bold', marginTop: 4 }}>
                   {formatPrice(item.basePrice)}
                 </Body>
@@ -120,6 +124,18 @@ export default function CartScreen({ navigation }: any) {
             <Body style={{ color: Colors.light.onSurfaceVariant }}>Service Fee</Body>
             <Body style={{ color: Colors.light.onSurface }}>{formatPrice(serviceFee)}</Body>
           </View>
+          {tax > 0 && (
+            <View style={styles.summaryRow}>
+              <Body style={{ color: Colors.light.onSurfaceVariant }}>Tax</Body>
+              <Body style={{ color: Colors.light.onSurface }}>{formatPrice(tax)}</Body>
+            </View>
+          )}
+          {discountAmount > 0 && (
+            <View style={styles.summaryRow}>
+              <Body style={{ color: Colors.light.onSurfaceVariant }}>Discount</Body>
+              <Body style={{ color: Colors.light.primary }}>-{formatPrice(discountAmount)}</Body>
+            </View>
+          )}
           <View
             style={[
               styles.summaryRow,
@@ -139,10 +155,10 @@ export default function CartScreen({ navigation }: any) {
         </View>
       </ScrollView>
 
-      {/* Place Order CTA */}
+      {/* Checkout CTA */}
       <View style={styles.footer}>
-        <Button onPress={handlePlaceOrder} variant="primary" size="lg">
-          Place Order ({formatPrice(total)})
+        <Button onPress={handleCheckout} variant="primary" size="lg">
+          Checkout ({formatPrice(total)})
         </Button>
       </View>
     </SafeAreaView>

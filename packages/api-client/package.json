@@ -10,8 +10,9 @@
     "lint": "eslint src/**/*.ts"
   },
   "dependencies": {
+    "@fooddash/shared": "workspace:*",
     "@fooddash/types": "workspace:*",
-    "@fooddash/shared": "workspace:*"
+    "axios": "^1.16.1"
   },
   "devDependencies": {
     "@fooddash/config": "workspace:*",

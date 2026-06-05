@@ -1,34 +1,69 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { UserRole } from '@fooddash/types';
+import { Role, UserStatus } from '@fooddash/types/src/user';
 
 @Schema({ timestamps: true })
 export class UserDocument extends Document {
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true, unique: true, index: true })
+  @Prop({ type: String, required: true, unique: true, index: true })
   email: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   passwordHash: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   phone: string;
 
   @Prop({
     required: true,
     type: String,
-    enum: [
-      'CUSTOMER',
-      'DRIVER',
-      'RESTAURANT_OWNER',
-      'RESTAURANT_MANAGER',
-      'RESTAURANT_KITCHEN',
-      'ADMIN',
-    ],
+    enum: Object.values(Role),
+    default: Role.CUSTOMER,
   })
-  role: UserRole;
+  role: Role;
+
+  @Prop({
+    required: true,
+    type: String,
+    enum: Object.values(UserStatus),
+    default: UserStatus.ACTIVE,
+  })
+  status: UserStatus;
+
+  @Prop({ type: Boolean, default: false })
+  isEmailVerified: boolean;
+
+  @Prop({ type: String, required: false })
+  refreshToken: string;
+
+  @Prop({ type: String, required: false })
+  avatarUrl: string;
+
+  @Prop({ type: [String], default: [] })
+  fcmTokens: string[];
+
+  @Prop({ type: Object, default: { push: true, email: true, sms: false, orderUpdates: true, promotions: true } })
+  notificationPreferences: {
+    push: boolean;
+    email: boolean;
+    sms: boolean;
+    orderUpdates: boolean;
+    promotions: boolean;
+  };
+
+  @Prop({ type: Object, default: { language: 'en', theme: 'system' } })
+  settings: {
+    language: string;
+    theme: string;
+  };
+
+  @Prop({ type: String, unique: true, sparse: true })
+  referralCode?: string;
+
+  @Prop({ type: Number, default: 0 })
+  creditBalance: number;
 }
 
 export const UserSchema = SchemaFactory.createForClass(UserDocument);

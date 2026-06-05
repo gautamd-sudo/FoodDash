@@ -13,22 +13,28 @@ import {
   MenuItem,
   InputLabel,
   FormControl,
+  CircularProgress,
 } from '@mui/material';
-import { useAppSelector, useAppDispatch } from '../store';
-import { updateOrderStatus } from '../store/slices/restaurantSlice';
 import { formatPrice } from '@fooddash/shared';
+import { useGetOrdersQuery, useUpdateOrderStatusMutation } from '../store/api/ordersApi';
+import { Order, OrderStatus } from '@fooddash/types';
+import { PreparationTimer } from '../components/PreparationTimer';
+import { OrderDetailsModal } from '../components/OrderDetailsModal';
 
 export default function ActiveOrdersScreen() {
-  const activeOrders = useAppSelector((state) => state.restaurant.activeOrders);
-  const dispatch = useAppDispatch();
+  const { data: orders = [], isLoading } = useGetOrdersQuery();
+  const [updateOrderStatus] = useUpdateOrderStatusMutation();
 
   const [tabValue, setTabValue] = useState(0);
   const [etaValues, setEtaValues] = useState<Record<string, number>>({});
+  
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const tabsMapping = [
-    { label: 'New Requests', status: 'RECEIVED' },
+  const tabsMapping: { label: string; status: OrderStatus }[] = [
+    { label: 'New Requests (PLACED)', status: 'PLACED' },
     { label: 'Preparing', status: 'PREPARING' },
-    { label: 'Ready for Pickup', status: 'READY' },
+    { label: 'Ready for Pickup', status: 'READY_FOR_PICKUP' },
   ];
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
@@ -39,26 +45,42 @@ export default function ActiveOrdersScreen() {
     setEtaValues((prev) => ({ ...prev, [orderId]: eta }));
   };
 
-  const handleAccept = (orderId: string) => {
+  const handleAccept = async (orderId: string) => {
     const eta = etaValues[orderId] || 15;
-    dispatch(updateOrderStatus({ id: orderId, status: 'PREPARING', etaMinutes: eta }));
+    await updateOrderStatus({ id: orderId, status: 'PREPARING', estimatedPrepTime: eta });
   };
 
-  const handleMarkReady = (orderId: string) => {
-    dispatch(updateOrderStatus({ id: orderId, status: 'READY' }));
+  const handleReject = async (orderId: string) => {
+    await updateOrderStatus({ id: orderId, status: 'CANCELLED' });
   };
 
-  const handleComplete = (orderId: string) => {
-    dispatch(updateOrderStatus({ id: orderId, status: 'COMPLETED' }));
+  const handleMarkReady = async (orderId: string) => {
+    await updateOrderStatus({ id: orderId, status: 'READY_FOR_PICKUP' });
   };
+
+  const openDetails = (order: Order) => {
+    setSelectedOrder(order);
+    setDetailsOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  const activeOrders = orders.filter((o) =>
+    ['PLACED', 'PREPARING', 'READY_FOR_PICKUP'].includes(o.status)
+  );
 
   const filteredOrders = activeOrders.filter(
-    (order) => order.status === (tabsMapping[tabValue]?.status || ''),
+    (order) => order.status === tabsMapping[tabValue]?.status
   );
 
   return (
     <Box>
-      {/* Status Tab Headers */}
       <Tabs
         value={tabValue}
         onChange={handleTabChange}
@@ -96,7 +118,6 @@ export default function ActiveOrdersScreen() {
         })}
       </Tabs>
 
-      {/* Orders Grid */}
       {filteredOrders.length === 0 ? (
         <Box sx={{ py: 8, textAlign: 'center' }}>
           <Typography variant="body1" color="text.secondary">
@@ -109,18 +130,10 @@ export default function ActiveOrdersScreen() {
             <Grid size={{ xs: 12, md: 6, lg: 4 }} key={order.id}>
               <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <CardContent sx={{ p: 3, flexGrow: 1 }}>
-                  {/* Order Header */}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      mb: 2,
-                    }}
-                  >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                     <Box>
                       <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                        {order.id}
+                        #{order.id.slice(0, 8)}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         Placed at:{' '}
@@ -130,114 +143,105 @@ export default function ActiveOrdersScreen() {
                         })}
                       </Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#1a1c1e' }}>
-                      {order.customerName}
-                    </Typography>
+                    <Button size="small" variant="outlined" onClick={() => openDetails(order)}>
+                      Details
+                    </Button>
                   </Box>
 
                   <Divider sx={{ my: 1.5 }} />
 
-                  {/* Items List */}
                   <Box sx={{ my: 2 }}>
-                    {order.items.map((item, idx) => (
-                      <Box
-                        key={idx}
-                        sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}
-                      >
-                        <Typography variant="body2" sx={{ color: '#1a1c1e' }}>
+                    {order.items.slice(0, 2).map((item, idx) => (
+                      <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="body2" sx={{ color: '#1a1c1e' }} noWrap>
                           {item.quantity}x {item.name}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          {formatPrice(item.price * item.quantity)}
+                          {formatPrice(item.basePrice * item.quantity)}
                         </Typography>
                       </Box>
                     ))}
+                    {order.items.length > 2 && (
+                      <Typography variant="caption" color="text.secondary">
+                        + {order.items.length - 2} more items
+                      </Typography>
+                    )}
                   </Box>
 
                   <Divider sx={{ my: 1.5 }} />
 
-                  {/* Total Value */}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      mb: 3,
-                    }}
-                  >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Typography variant="body2" color="text.secondary">
-                      Total (incl. tax)
+                      Total
                     </Typography>
                     <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#006d34' }}>
                       {formatPrice(order.total)}
                     </Typography>
                   </Box>
 
-                  {/* Contextual Action Controllers */}
-                  {order.status === 'RECEIVED' && (
+                  {order.status === 'PLACED' && (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <FormControl size="small" fullWidth>
-                        <InputLabel>Prep Time Estimation</InputLabel>
+                        <InputLabel>Prep Time (mins)</InputLabel>
                         <Select
                           value={etaValues[order.id] || 15}
-                          label="Prep Time Estimation"
+                          label="Prep Time (mins)"
                           onChange={(e) => handleEtaChange(order.id, e.target.value as number)}
                         >
-                          <MenuItem value={10}>10 mins</MenuItem>
-                          <MenuItem value={15}>15 mins</MenuItem>
-                          <MenuItem value={20}>20 mins</MenuItem>
-                          <MenuItem value={25}>25 mins</MenuItem>
-                          <MenuItem value={30}>30 mins</MenuItem>
+                          {[10, 15, 20, 25, 30, 45, 60].map((min) => (
+                            <MenuItem key={min} value={min}>
+                              {min} mins
+                            </MenuItem>
+                          ))}
                         </Select>
                       </FormControl>
-                      <Button
-                        onClick={() => handleAccept(order.id)}
-                        variant="contained"
-                        color="primary"
-                        fullWidth
-                      >
-                        Accept Request
-                      </Button>
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                          onClick={() => handleReject(order.id)}
+                          variant="outlined"
+                          color="error"
+                          fullWidth
+                        >
+                          Reject
+                        </Button>
+                        <Button
+                          onClick={() => handleAccept(order.id)}
+                          variant="contained"
+                          color="primary"
+                          fullWidth
+                        >
+                          Accept
+                        </Button>
+                      </Box>
                     </Box>
                   )}
 
                   {order.status === 'PREPARING' && (
-                    <Box>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: 'block', mb: 1 }}
-                      >
-                        Estimated Completion: {order.etaMinutes} mins
-                      </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <PreparationTimer
+                        status={order.status}
+                        updatedAt={order.updatedAt}
+                        // We might need to pass estimatedPrepTime if we stored it somewhere, 
+                        // but normally it should be on the order object if backend supports it.
+                        // Assuming order object has estimatedPrepTime, if not we default.
+                        estimatedPrepTime={(order as any).estimatedPrepTime || 15}
+                      />
                       <Button
                         onClick={() => handleMarkReady(order.id)}
                         variant="contained"
                         color="primary"
                         fullWidth
                       >
-                        Mark Ready for Delivery
+                        Ready for Pickup
                       </Button>
                     </Box>
                   )}
 
-                  {order.status === 'READY' && (
+                  {order.status === 'READY_FOR_PICKUP' && (
                     <Box>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ display: 'block', mb: 1 }}
-                      >
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
                         Waiting for driver pickup
                       </Typography>
-                      <Button
-                        onClick={() => handleComplete(order.id)}
-                        variant="contained"
-                        color="primary"
-                        fullWidth
-                      >
-                        Confirm Handed to Driver
-                      </Button>
                     </Box>
                   )}
                 </CardContent>
@@ -246,6 +250,8 @@ export default function ActiveOrdersScreen() {
           ))}
         </Grid>
       )}
+
+      <OrderDetailsModal open={detailsOpen} order={selectedOrder} onClose={() => setDetailsOpen(false)} />
     </Box>
   );
 }

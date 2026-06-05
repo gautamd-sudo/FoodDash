@@ -12,6 +12,6 @@ export const apiSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: ['User', 'Restaurant', 'Order', 'Menu'],
+  tagTypes: ['User', 'Restaurant', 'Order', 'Menu', 'Cart', 'Address', 'Notification', 'Ratings', 'Wallet', 'SupportTicket', 'SupportMessage'],
   endpoints: () => ({}),
 });

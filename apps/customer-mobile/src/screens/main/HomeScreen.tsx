@@ -1,8 +1,11 @@
-import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
+import React, { useState } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, ActivityIndicator, FlatList } from 'react-native';
 import { H2, H3, Body, Caption, RestaurantCard, Colors } from '@fooddash/ui';
+import { useGetRestaurantsQuery } from '../../store/api/restaurantsApi';
+import { useGetNotificationsQuery } from '../../store/api/notificationsApi';
 
 const CATEGORIES = [
+  { name: 'All', icon: '🍽️' },
   { name: 'Burgers', icon: '🍔' },
   { name: 'Pizza', icon: '🍕' },
   { name: 'Sushi', icon: '🍣' },
@@ -11,47 +14,41 @@ const CATEGORIES = [
   { name: 'Desserts', icon: '🍰' },
 ];
 
-const MOCK_RESTAURANTS = [
-  {
-    id: 'rest-1',
-    name: 'Burger Craft',
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500',
-    rating: 4.8,
-    tags: ['Burgers', 'Fast Food'],
-    etaText: '20-30 min',
-    deliveryFeeText: 'Free Delivery',
-    priceRangeText: '$$',
-  },
-  {
-    id: 'rest-2',
-    name: 'Pizza Di Roma',
-    imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500',
-    rating: 4.6,
-    tags: ['Pizza', 'Italian'],
-    etaText: '25-35 min',
-    deliveryFeeText: '$2.99 Delivery',
-    priceRangeText: '$$',
-  },
-  {
-    id: 'rest-3',
-    name: 'Sushi Zen',
-    imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=500',
-    rating: 4.9,
-    tags: ['Sushi', 'Japanese'],
-    etaText: '30-40 min',
-    deliveryFeeText: '$4.99 Delivery',
-    priceRangeText: '$$$',
-  },
-];
-
 export default function HomeScreen({ navigation }: any) {
+  const { data: restaurants, isLoading } = useGetRestaurantsQuery();
+  const { data: notifications } = useGetNotificationsQuery(undefined, { pollingInterval: 30000 }); // Optional polling for live updates
+  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
+
+  const approvedRestaurants = restaurants?.filter(r => r.approvalStatus === 'APPROVED') || [];
+  
+  const filteredRestaurants = selectedCategory === 'All' 
+    ? approvedRestaurants 
+    : approvedRestaurants.filter(r => r.cuisineTypes?.includes(selectedCategory));
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Caption style={{ color: Colors.light.onSurfaceVariant }}>DELIVER TO</Caption>
-        <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
-          📍 123 Pine St, San Francisco
-        </H3>
+        <View style={styles.headerLeft}>
+          <Caption style={{ color: Colors.light.onSurfaceVariant }}>DELIVER TO</Caption>
+          <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
+            📍 123 Pine St, San Francisco
+          </H3>
+        </View>
+        <TouchableOpacity 
+          style={styles.bellIcon} 
+          onPress={() => navigation.navigate('NotificationCenter')}
+        >
+          <H3>🔔</H3>
+          {unreadCount > 0 && (
+            <View style={styles.badge}>
+              <Caption style={styles.badgeText}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Caption>
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -69,17 +66,24 @@ export default function HomeScreen({ navigation }: any) {
           <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>Categories</H3>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll}>
-          {CATEGORIES.map((cat, idx) => (
-            <TouchableOpacity
-              key={idx}
-              style={[styles.catBtn, { backgroundColor: Colors.light.surfaceContainerLow }]}
-            >
-              <Body style={{ fontSize: 24 }}>{cat.icon}</Body>
-              <Caption style={{ marginTop: 4, fontWeight: '600', color: Colors.light.onSurface }}>
-                {cat.name}
-              </Caption>
-            </TouchableOpacity>
-          ))}
+          {CATEGORIES.map((cat, idx) => {
+            const isSelected = selectedCategory === cat.name;
+            return (
+              <TouchableOpacity
+                key={idx}
+                onPress={() => setSelectedCategory(cat.name)}
+                style={[
+                  styles.catBtn, 
+                  { backgroundColor: isSelected ? Colors.light.primary : Colors.light.surfaceContainerLow }
+                ]}
+              >
+                <Body style={{ fontSize: 24 }}>{cat.icon}</Body>
+                <Caption style={{ marginTop: 4, fontWeight: '600', color: isSelected ? '#fff' : Colors.light.onSurface }}>
+                  {cat.name}
+                </Caption>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
         {/* Restaurants */}
@@ -87,21 +91,37 @@ export default function HomeScreen({ navigation }: any) {
           <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>Popular Near You</H3>
         </View>
 
-        <View style={styles.restaurantList}>
-          {MOCK_RESTAURANTS.map((item) => (
-            <RestaurantCard
-              key={item.id}
-              name={item.name}
-              imageUrl={item.imageUrl}
-              rating={item.rating}
-              tags={item.tags}
-              etaText={item.etaText}
-              deliveryFeeText={item.deliveryFeeText}
-              priceRangeText={item.priceRangeText}
-              onPress={() => navigation.navigate('RestaurantDetail', { restaurantId: item.id })}
-            />
-          ))}
-        </View>
+        {isLoading ? (
+          <ActivityIndicator size="large" color={Colors.light.primary} style={{ marginTop: 20 }} />
+        ) : (
+          <FlatList
+            data={filteredRestaurants}
+            keyExtractor={(item) => item._id}
+            contentContainerStyle={styles.restaurantList}
+            initialNumToRender={5}
+            maxToRenderPerBatch={10}
+            windowSize={5}
+            removeClippedSubviews={true}
+            ListEmptyComponent={
+              <Body style={{ textAlign: 'center', marginTop: 20, color: Colors.light.onSurfaceVariant }}>
+                No restaurants found for this category.
+              </Body>
+            }
+            renderItem={({ item }) => (
+              <RestaurantCard
+                id={item._id}
+                name={item.name}
+                imageUrl={item.imageUrl || 'https://via.placeholder.com/500'}
+                rating={4.8}
+                tags={item.cuisineTypes || []}
+                etaText="20-30 min"
+                deliveryFeeText="Free Delivery"
+                priceRangeText="$$"
+                onPress={() => navigation.navigate('RestaurantDetail', { restaurantId: item._id, restaurant: item })}
+              />
+            )}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -113,10 +133,37 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.background,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 0.5,
     borderBottomColor: Colors.light.outlineVariant,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  bellIcon: {
+    padding: 8,
+    position: 'relative',
+  },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    backgroundColor: Colors.light.error,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   banner: {
     margin: 16,
@@ -144,3 +191,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
 });
+

@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "FoodDash Driver",
+    "slug": "fooddash-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fooddash.driver",
+      "infoPlist": {
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "FoodDash Driver needs constant location access to dispatch nearby orders and track your route to the customer.",
+        "NSLocationWhenInUseUsageDescription": "FoodDash Driver needs location access to dispatch nearby orders.",
+        "UIBackgroundModes": ["location", "fetch"],
+        "NSCameraUsageDescription": "FoodDash Driver needs your camera to scan QR codes for order pickup and delivery proof."
+      }
+    },
+    "android": {
+      "package": "com.fooddash.driver",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow FoodDash Driver to use your location.",
+          "locationAlwaysPermission": "FoodDash Driver needs background location to track your deliveries."
+        }
+      ]
+    ]
+  }
+}

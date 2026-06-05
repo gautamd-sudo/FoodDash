@@ -3,10 +3,15 @@ import { View, StyleSheet, SafeAreaView } from 'react-native';
 import { H2, H3, Body, Button, Colors } from '@fooddash/ui';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { logout } from '../../store/slices/authSlice';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
+import { TouchableOpacity } from 'react-native';
 
 export default function ProfileScreen() {
   const user = useAppSelector((state) => state.auth.user);
   const dispatch = useAppDispatch();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const handleLogout = () => {
     dispatch(logout());
@@ -42,15 +47,36 @@ export default function ProfileScreen() {
 
         {/* Settings Links */}
         <View style={styles.list}>
-          <View style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}>
+          <TouchableOpacity 
+            style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}
+            onPress={() => navigation.navigate('SavedAddresses')}
+          >
             <Body style={{ color: Colors.light.onSurface }}>Manage Addresses</Body>
-          </View>
-          <View style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}>
-            <Body style={{ color: Colors.light.onSurface }}>Payment Methods</Body>
-          </View>
-          <View style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}
+            onPress={() => navigation.navigate('Wallet')}
+          >
+            <Body style={{ color: Colors.light.onSurface }}>My Wallet</Body>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}
+            onPress={() => navigation.navigate('Referral')}
+          >
+            <Body style={{ color: Colors.light.onSurface }}>Refer & Earn</Body>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}
+            onPress={() => navigation.navigate('NotificationPreferences')}
+          >
             <Body style={{ color: Colors.light.onSurface }}>App Preferences</Body>
-          </View>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.listItem, { borderBottomColor: Colors.light.outlineVariant }]}
+            onPress={() => navigation.navigate('SupportTickets')}
+          >
+            <Body style={{ color: Colors.light.onSurface }}>Get Support</Body>
+          </TouchableOpacity>
         </View>
 
         <Button onPress={handleLogout} variant="danger" size="lg" style={{ marginTop: 32 }}>

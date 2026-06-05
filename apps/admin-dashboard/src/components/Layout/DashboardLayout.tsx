@@ -24,6 +24,8 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import ExploreIcon from '@mui/icons-material/Explore';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import MenuIcon from '@mui/icons-material/Menu';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 
 const drawerWidth = 260;
 
@@ -47,7 +49,9 @@ export default function DashboardLayout({
     { id: 'users', text: 'User Management', icon: <PeopleIcon /> },
     { id: 'restaurants', text: 'Restaurants', icon: <StoreIcon /> },
     { id: 'analytics', text: 'Analytics', icon: <BarChartIcon /> },
-    { id: 'operations', text: 'Operations Monitoring', icon: <ExploreIcon /> },
+    { id: 'operations', text: 'Launch Monitoring', icon: <ExploreIcon /> },
+    { id: 'promotions', text: 'Promotions', icon: <LocalOfferIcon /> },
+    { id: 'support', text: 'Support Tickets', icon: <SupportAgentIcon /> },
   ];
 
   const handleDrawerToggle = () => {

@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "FoodDash",
+    "slug": "fooddash-customer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fooddash.customer",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "FoodDash needs your location to show nearby restaurants and track deliveries.",
+        "NSCameraUsageDescription": "FoodDash needs access to your camera to scan promo codes.",
+        "NSPhotoLibraryUsageDescription": "FoodDash needs access to your library for profile photos."
+      }
+    },
+    "android": {
+      "package": "com.fooddash.customer",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {},
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow FoodDash to use your location."
+        }
+      ]
+    ]
+  }
+}

@@ -6,21 +6,21 @@ export class NotificationDocument extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'UserDocument', required: true })
   userId: MongooseSchema.Types.ObjectId;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   title: string;
 
-  @Prop({ required: true })
-  body: string;
+  @Prop({ type: String, required: true })
+  message: string;
 
   @Prop({
     required: true,
     type: String,
-    enum: ['INFO', 'ORDER_STATUS', 'PROMO', 'SYSTEM'],
-    default: 'INFO',
+    enum: ['IN_APP', 'EMAIL', 'PUSH'],
+    default: 'IN_APP',
   })
-  type: 'INFO' | 'ORDER_STATUS' | 'PROMO' | 'SYSTEM';
+  type: 'IN_APP' | 'EMAIL' | 'PUSH';
 
-  @Prop({ default: false })
+  @Prop({ type: Boolean, default: false })
   isRead: boolean;
 }
 

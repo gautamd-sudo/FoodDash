@@ -4,45 +4,78 @@ import { OrderStatus } from '@fooddash/types';
 
 @Schema()
 export class OrderItemModifier {
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   groupId: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   optionId: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   price: number;
 }
-
 const OrderItemModifierSchema = SchemaFactory.createForClass(OrderItemModifier);
 
 @Schema()
 export class OrderItem {
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'MenuItemDocument', required: true })
-  menuItemId: MongooseSchema.Types.ObjectId;
+  @Prop({ type: String, required: true })
+  menuItemId: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   quantity: number;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   basePrice: number;
 
   @Prop({ type: [OrderItemModifierSchema], default: [] })
   selectedModifiers: OrderItemModifier[];
 }
-
 const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
+
+@Schema()
+export class OrderTransition {
+  @Prop({ required: true, type: String })
+  status: OrderStatus;
+
+  @Prop({ type: Date, required: true, default: Date.now })
+  timestamp: Date;
+}
+const OrderTransitionSchema = SchemaFactory.createForClass(OrderTransition);
+
+@Schema()
+export class DeliveryAddress {
+  @Prop({ type: String, required: true })
+  line1: string;
+
+  @Prop({ type: String })
+  line2?: string;
+
+  @Prop({ type: String, required: true })
+  city: string;
+
+  @Prop({ type: String, required: true })
+  state: string;
+
+  @Prop({ type: String, required: true })
+  zip: string;
+
+  @Prop({ type: Number })
+  lat?: number;
+
+  @Prop({ type: Number })
+  lng?: number;
+}
+const DeliveryAddressSchema = SchemaFactory.createForClass(DeliveryAddress);
 
 @Schema({ timestamps: true })
 export class OrderDocument extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'UserDocument', required: true })
-  customerId: MongooseSchema.Types.ObjectId;
+  userId: MongooseSchema.Types.ObjectId;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'RestaurantDocument', required: true })
   restaurantId: MongooseSchema.Types.ObjectId;
@@ -57,45 +90,58 @@ export class OrderDocument extends Document {
     required: true,
     type: String,
     enum: [
-      'PENDING',
-      'ACCEPTED',
+      'PLACED',
+      'CONFIRMED',
       'PREPARING',
-      'READY',
-      'ASSIGNED',
-      'ARRIVED_MERCHANT',
+      'READY_FOR_PICKUP',
       'PICKED_UP',
-      'ARRIVED_CUSTOMER',
+      'ON_THE_WAY',
       'DELIVERED',
       'CANCELLED',
     ],
-    default: 'PENDING',
+    default: 'PLACED',
   })
   status: OrderStatus;
 
-  @Prop({ required: true })
+  @Prop({ type: [OrderTransitionSchema], default: [] })
+  transitions: OrderTransition[];
+
+  @Prop({ type: Number, required: true })
   subtotal: number;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
+  taxes: number;
+
+  @Prop({ type: Number, required: true })
   deliveryFee: number;
 
-  @Prop({ default: 0 })
-  tipAmount: number;
+  @Prop({ type: Number, required: true })
+  serviceFee: number;
 
-  @Prop({ default: 0 })
-  discountAmount: number;
+  @Prop({ type: Number, default: 0 })
+  discount: number;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   total: number;
 
-  @Prop({ required: true })
-  deliveryAddress: string;
+  @Prop({ type: DeliveryAddressSchema, required: true })
+  deliveryAddress: DeliveryAddress;
 
-  @Prop({ required: true, type: String, enum: ['CARD', 'CASH', 'APPLE_PAY'] })
-  paymentMethod: 'CARD' | 'CASH' | 'APPLE_PAY';
+  @Prop({ required: true, type: String, enum: ['PENDING', 'PAID', 'FAILED', 'REFUNDED'], default: 'PENDING' })
+  paymentStatus: string;
 
-  @Prop()
-  specialInstructions?: string;
+  @Prop({ type: Number, required: false })
+  estimatedPrepTime?: number;
+
+  @Prop({ type: Date, required: false })
+  preparationStartTime?: Date;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(OrderDocument);
+
+// Performance Indexes
+OrderSchema.index({ restaurantId: 1, createdAt: -1 });
+OrderSchema.index({ customerId: 1, createdAt: -1 });
+OrderSchema.index({ driverId: 1, status: 1 });
+OrderSchema.index({ status: 1 });
 export type OrderDocumentType = OrderDocument & Document;

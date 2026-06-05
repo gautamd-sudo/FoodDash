@@ -1,109 +1,131 @@
-import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
-import { H2, H3, Body, Caption, Colors } from '@fooddash/ui';
-
-const MOCK_ACTIVE_ORDERS = [
-  {
-    id: 'FD-8921',
-    restaurantName: 'Burger Craft',
-    status: 'PREPARING',
-    statusLabel: 'Chef is preparing your meal',
-    totalText: '$25.99',
-    itemSummary: '1x Classic Wagyu Burger, 1x Truffle Fries',
-    createdAt: 'Just now',
-  },
-];
-
-const MOCK_PAST_ORDERS = [
-  {
-    id: 'FD-4421',
-    restaurantName: 'Pizza Di Roma',
-    status: 'DELIVERED',
-    statusLabel: 'Delivered May 28, 2026',
-    totalText: '$34.50',
-    itemSummary: '1x Margherita Pizza, 1x Garlic Bread',
-  },
-  {
-    id: 'FD-1033',
-    restaurantName: 'Sushi Zen',
-    status: 'DELIVERED',
-    statusLabel: 'Delivered May 25, 2026',
-    totalText: '$58.00',
-    itemSummary: '2x Salmon Roll, 1x Miso Soup',
-  },
-];
+import React, { useState, useCallback } from 'react';
+import { View, StyleSheet, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import { H2, H3, Body, Caption, Colors, SearchBar } from '@fooddash/ui';
+import { useGetOrdersQuery } from '../../store/api/ordersApi';
+import { Order } from '@fooddash/types';
 
 export default function OrdersScreen({ navigation }: any) {
+  const [activeTab, setActiveTab] = useState<'current' | 'past'>('current');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = 10;
+
+  // Debounce search
+  React.useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const { data, isLoading, isFetching } = useGetOrdersQuery({
+    page,
+    limit,
+    type: activeTab,
+    search: debouncedSearch,
+  });
+
+  const orders = data?.orders || [];
+  const total = data?.total || 0;
+
+  const handleEndReached = () => {
+    if (orders.length < total && !isFetching) {
+      setPage((prev) => prev + 1);
+    }
+  };
+
+  const renderOrder = ({ item: order }: { item: Order }) => {
+    const restaurantName = (order as any).restaurant?.name || 'Restaurant';
+    const itemSummary = order.items?.map(i => `${i.quantity}x ${i.name}`).join(', ') || 'No items';
+    
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => navigation.navigate('OrderDetails', { orderId: order.id })}
+      >
+        <View style={styles.cardHeader}>
+          <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
+            {restaurantName}
+          </H3>
+          <Body style={{ color: activeTab === 'current' ? Colors.light.primary : Colors.light.onSurfaceVariant, fontWeight: 'bold' }}>
+            {order.status}
+          </Body>
+        </View>
+        <Body style={{ marginTop: 4, color: Colors.light.onSurfaceVariant }}>
+          {itemSummary}
+        </Body>
+        <View style={[styles.cardFooter, { borderTopColor: Colors.light.outlineVariant }]}>
+          <Caption style={{ color: Colors.light.outline }}>
+            {new Date(order.createdAt).toLocaleDateString()}
+          </Caption>
+          <Body style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
+            ${order.total.toFixed(2)}
+          </Body>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <H2 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>My Orders</H2>
+        <H2 style={{ fontWeight: 'bold', color: Colors.light.onSurface, marginBottom: 16 }}>
+          My Orders
+        </H2>
+        <SearchBar
+          placeholder="Search orders..."
+          value={search}
+          onChangeText={setSearch}
+          showFilter={false}
+        />
+        <View style={styles.tabsContainer}>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'current' && styles.activeTab]}
+            onPress={() => { setActiveTab('current'); setPage(1); }}
+          >
+            <Body style={[styles.tabText, activeTab === 'current' && styles.activeTabText]}>
+              Current
+            </Body>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'past' && styles.activeTab]}
+            onPress={() => { setActiveTab('past'); setPage(1); }}
+          >
+            <Body style={[styles.tabText, activeTab === 'past' && styles.activeTabText]}>
+              Past
+            </Body>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
-        {/* Active Orders */}
-        <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface, marginBottom: 12 }}>
-          Active Orders
-        </H3>
-        {MOCK_ACTIVE_ORDERS.map((order) => (
-          <TouchableOpacity
-            key={order.id}
-            style={[styles.card, { borderColor: Colors.light.primary, borderWidth: 1 }]}
-            onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })}
-          >
-            <View style={styles.cardHeader}>
-              <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
-                {order.restaurantName}
-              </H3>
-              <Body style={{ color: Colors.light.primary, fontWeight: 'bold' }}>
-                {order.status}
+      {isLoading && page === 1 ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={Colors.light.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={orders}
+          keyExtractor={(item) => item.id}
+          renderItem={renderOrder}
+          contentContainerStyle={{ padding: 16 }}
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetching && page > 1 ? (
+              <ActivityIndicator size="small" color={Colors.light.primary} style={{ margin: 16 }} />
+            ) : null
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Body style={{ color: Colors.light.onSurfaceVariant }}>
+                No orders found.
               </Body>
             </View>
-            <Body style={{ marginTop: 4, color: Colors.light.onSurfaceVariant }}>
-              {order.itemSummary}
-            </Body>
-            <View style={[styles.cardFooter, { borderTopColor: Colors.light.outlineVariant }]}>
-              <Caption style={{ color: Colors.light.outline }}>{order.createdAt}</Caption>
-              <Body style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
-                {order.totalText}
-              </Body>
-            </View>
-          </TouchableOpacity>
-        ))}
-
-        {/* Past Orders */}
-        <H3
-          style={{
-            fontWeight: 'bold',
-            color: Colors.light.onSurface,
-            marginTop: 24,
-            marginBottom: 12,
-          }}
-        >
-          Past Orders
-        </H3>
-        {MOCK_PAST_ORDERS.map((order) => (
-          <View key={order.id} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <H3 style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
-                {order.restaurantName}
-              </H3>
-              <Caption style={{ color: Colors.light.onSurfaceVariant }}>
-                {order.statusLabel}
-              </Caption>
-            </View>
-            <Body style={{ marginTop: 4, color: Colors.light.onSurfaceVariant }}>
-              {order.itemSummary}
-            </Body>
-            <View style={[styles.cardFooter, { borderTopColor: Colors.light.outlineVariant }]}>
-              <Caption style={{ color: Colors.light.outline }}>ID: {order.id}</Caption>
-              <Body style={{ fontWeight: 'bold', color: Colors.light.onSurface }}>
-                {order.totalText}
-              </Body>
-            </View>
-          </View>
-        ))}
-      </ScrollView>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -117,6 +139,27 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 0.5,
     borderBottomColor: Colors.light.outlineVariant,
+  },
+  tabsContainer: {
+    flexDirection: 'row',
+    marginTop: 16,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  activeTab: {
+    borderBottomColor: Colors.light.primary,
+  },
+  tabText: {
+    color: Colors.light.onSurfaceVariant,
+  },
+  activeTabText: {
+    color: Colors.light.primary,
+    fontWeight: 'bold',
   },
   card: {
     backgroundColor: Colors.light.surfaceContainerLowest,
@@ -139,5 +182,14 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 0.5,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    padding: 32,
+    alignItems: 'center',
   },
 });

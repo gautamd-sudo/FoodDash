@@ -1,8 +1,9 @@
-import React from 'react';
+import { useAppSelector, useAppDispatch } from '../store';
+import { fetchDriverProfile } from '../store/slices/driverProfileSlice';
+import React, { useEffect } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
-import { useAppSelector } from '../store';
 import { RootStackParamList, AuthStackParamList, MainTabParamList } from './types';
 import SplashScreen from '../screens/auth/SplashScreen';
 import OnboardingScreen from '../screens/auth/OnboardingScreen';
@@ -15,6 +16,10 @@ import ActiveDeliveryScreen from '../screens/main/ActiveDeliveryScreen';
 import NavigationScreen from '../screens/main/NavigationScreen';
 import EarningsScreen from '../screens/main/EarningsScreen';
 import ProfileScreen from '../screens/main/ProfileScreen';
+import VerificationStatusScreen from '../screens/auth/VerificationStatusScreen';
+import DriverRegistrationScreen from '../screens/auth/DriverRegistrationScreen';
+import RatingsScreen from '../screens/main/RatingsScreen';
+import NotificationPreferencesScreen from '../screens/main/NotificationPreferencesScreen';
 import { Colors } from '@fooddash/ui';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -50,6 +55,7 @@ function TabNavigator() {
           let icon = '';
           if (route.name === 'DashboardTab') icon = '🏠';
           else if (route.name === 'EarningsTab') icon = '💰';
+          else if (route.name === 'RatingsTab') icon = '⭐';
           else if (route.name === 'ProfileTab') icon = '👤';
           return <Text style={{ fontSize: 20, color }}>{icon}</Text>;
         },
@@ -66,6 +72,11 @@ function TabNavigator() {
         options={{ tabBarLabel: 'Earnings' }}
       />
       <Tab.Screen
+        name="RatingsTab"
+        component={RatingsScreen}
+        options={{ tabBarLabel: 'Ratings' }}
+      />
+      <Tab.Screen
         name="ProfileTab"
         component={ProfileScreen}
         options={{ tabBarLabel: 'Profile' }}
@@ -76,16 +87,31 @@ function TabNavigator() {
 
 export default function AppNavigator() {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
+  const profile = useAppSelector((state) => state.driverProfile.profile);
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    if (isAuthenticated && !profile) {
+      dispatch(fetchDriverProfile());
+    }
+  }, [isAuthenticated, profile, dispatch]);
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {isAuthenticated ? (
-        <>
-          <Stack.Screen name="Main" component={TabNavigator} />
-          <Stack.Screen name="DeliveryOffer" component={DeliveryOfferScreen} />
-          <Stack.Screen name="ActiveDelivery" component={ActiveDeliveryScreen} />
-          <Stack.Screen name="MapNavigation" component={NavigationScreen} />
-        </>
+        !profile ? (
+          <Stack.Screen name="DriverRegistration" component={DriverRegistrationScreen} />
+        ) : profile.status !== 'APPROVED' ? (
+          <Stack.Screen name="VerificationStatus" component={VerificationStatusScreen} />
+        ) : (
+          <>
+            <Stack.Screen name="Main" component={TabNavigator} />
+            <Stack.Screen name="DeliveryOffer" component={DeliveryOfferScreen} />
+            <Stack.Screen name="ActiveDelivery" component={ActiveDeliveryScreen} />
+            <Stack.Screen name="MapNavigation" component={NavigationScreen} />
+            <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} options={{ headerShown: true, title: 'Preferences' }} />
+          </>
+        )
       ) : (
         <Stack.Screen name="Auth" component={AuthNavigator} />
       )}

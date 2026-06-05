@@ -12,37 +12,42 @@ import { H1, Body, Button, Colors } from '@fooddash/ui';
 import { useAppDispatch } from '../../store';
 import { setCredentials } from '../../store/slices/authSlice';
 
+import { useRegisterMutation } from '../../store/api/authApi';
+
 export default function RegisterScreen({ navigation }: any) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  
+  const [registerApi, { isLoading: isRegistering }] = useRegisterMutation();
   const dispatch = useAppDispatch();
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!name || !email || !phone || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      Alert.alert('Error', 'Please fill in all required fields');
       return;
     }
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const response = await registerApi({
+        name,
+        email,
+        phone,
+        password,
+        referralCode: referralCode || undefined,
+        role: 'CUSTOMER'
+      }).unwrap();
+      
       dispatch(
         setCredentials({
-          user: {
-            id: 'cust-101',
-            name: name,
-            email: email,
-            phone: phone,
-            role: 'CUSTOMER',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-          token: 'mock-jwt-token-value',
+          user: response.user,
+          token: response.accessToken,
         }),
       );
-    }, 1000);
+    } catch (error: any) {
+      Alert.alert('Registration Failed', error?.data?.message || 'Failed to create account');
+    }
   };
 
   return (
@@ -88,10 +93,17 @@ export default function RegisterScreen({ navigation }: any) {
             onChangeText={setPassword}
             autoCapitalize="none"
           />
+          <TextInput
+            placeholder="Referral Code (Optional)"
+            style={styles.input}
+            value={referralCode}
+            onChangeText={setReferralCode}
+            autoCapitalize="characters"
+          />
 
           <Button
             onPress={handleRegister}
-            loading={loading}
+            loading={isRegistering}
             variant="primary"
             size="lg"
             style={{ marginTop: 16 }}

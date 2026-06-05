@@ -3,6 +3,7 @@ import { View, StyleSheet, SafeAreaView } from 'react-native';
 import { H2, H3, Body, Caption, Button, Colors } from '@fooddash/ui';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { updateOrderStatus, completeOrder } from '../../store/slices/ordersSlice';
+import { updateDriverAvailability } from '../../store/slices/driverProfileSlice';
 
 export default function ActiveDeliveryScreen({ navigation }: any) {
   const activeOrder = useAppSelector((state) => state.orders.activeOrder);
@@ -50,11 +51,12 @@ export default function ActiveDeliveryScreen({ navigation }: any) {
 
   const step = getStepDetails();
 
-  const handleAction = () => {
+  const handleAction = async () => {
     if (step.nextStatus) {
       dispatch(updateOrderStatus(step.nextStatus));
     } else {
       dispatch(completeOrder());
+      await dispatch(updateDriverAvailability('ONLINE')).unwrap();
       navigation.navigate('DashboardTab');
     }
   };

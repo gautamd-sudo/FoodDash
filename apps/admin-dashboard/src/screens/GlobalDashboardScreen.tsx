@@ -17,6 +17,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import WarningIcon from '@mui/icons-material/Warning';
 import { formatPrice } from '@fooddash/shared';
 
+import { DeliveryAnalyticsWidget } from '../components/DeliveryAnalyticsWidget';
+
 export default function GlobalDashboardScreen() {
   const globalMetrics = useAppSelector((state) => state.admin.globalMetrics);
   const systemHealth = useAppSelector((state) => state.admin.systemHealth);
@@ -38,6 +40,7 @@ export default function GlobalDashboardScreen() {
 
   return (
     <Box>
+      <DeliveryAnalyticsWidget />
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {metrics.map((metric, idx) => (
           <Grid size={{ xs: 12, md: 6 }} key={idx}>

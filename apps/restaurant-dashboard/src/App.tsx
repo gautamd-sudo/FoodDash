@@ -8,10 +8,16 @@ import DashboardLayout from './components/Layout/DashboardLayout';
 import OverviewScreen from './screens/OverviewScreen';
 import ActiveOrdersScreen from './screens/ActiveOrdersScreen';
 import KitchenBoardScreen from './screens/KitchenBoardScreen';
+import KitchenDisplayScreen from './screens/KitchenDisplayScreen';
 import MenuManagementScreen from './screens/MenuManagementScreen';
 import OrdersHistoryScreen from './screens/OrdersHistoryScreen';
+import { RatingsView } from './views/RatingsView';
+import { SettingsView } from './views/SettingsView';
+import { useOrderSocket } from './hooks/useOrderSocket';
 
 function AppContent() {
+  useOrderSocket();
+
   const [activeTab, setActiveTab] = useState('overview');
 
   const renderActiveScreen = () => {
@@ -22,10 +28,16 @@ function AppContent() {
         return <ActiveOrdersScreen />;
       case 'kitchen-board':
         return <KitchenBoardScreen />;
+      case 'kitchen-display':
+        return <KitchenDisplayScreen />;
       case 'menu-mgmt':
         return <MenuManagementScreen />;
       case 'history':
         return <OrdersHistoryScreen />;
+      case 'ratings':
+        return <RatingsView />;
+      case 'settings':
+        return <SettingsView />;
       default:
         return <OverviewScreen />;
     }
